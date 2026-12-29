@@ -1,106 +1,162 @@
-﻿## Thanks to the following authors for their work:
- ### GraphicsExtension - [Extended Graphics]
- * Author name:           Arun Reginald Zaheeruddin
- * Current version:       1.0.0.4 (12b)
- * Release documentation: http://www.codeproject.com
- * License information:   Microsoft Public License (Ms-PL) [http://www.opensource.org/licenses/ms-pl.html]
- * Link:				  https://www.codeproject.com/Articles/38436/Extended-Graphics-Rounded-rectangles-Font-metrics
+﻿# Yordi.Controls
 
+Controles e utilitários para Windows Forms, em .NET 8 e .NET 10:
 
- ### RJ Code Advance - [RJ Code Advance]
- * Author name:          RJ Code Advance                    
- * Oficial site:         https://rjcodeadvance.com
- * Link:                 https://rjcodeadvance.com/cuadro-de-mensaje-personalizado-c-winforms/  
- * Github:               https://github.com/RJCodeAdvance/CustomMessageBox/tree/main
- * License:              Unlicense (https://unlicense.org)
-
-
-# Yordi.Controls - [Yordi]
- * License:              MIT, except for GraphicsExtension (Ms-PL)
- * Frameworks:           .NET 8 and .NET 10 (Windows)
- * Author name:          Leopoldo Yordi
- * Github:               https://github.com/leoyordi/Yordi.Controls
-
-
-## O que há?
-	* Ferramentas para lidar com controles do Windows Forms.
-	* Controle base (ControlXYHL) para lidar com arrasto e dimensionamento em tempo de execução. A escolha do que fazer está no menu de contexto.
-	* Controle de usuário (UserControlXYHL) com os mesmos recursos de ControlXYHL, lida com arrasto e dimensionamento.
-	* Limpeza ou reset de controles, passando por lista ou ControlCollection (Panel, Form, ...).
-	* Habilita ou desabilita controles, passando por lista ou ControlCollection (Panel, Form, ...).
-	* Tooltip personalizado, usando o tema passado para CurrentTooltipTheme.
-	* Linha horizontal ou vertical, com animação de blink, gradient e circle.
-	* DataGridViewProgressbarColumn - coluna de progress bar para DataGridView, com range de cores a ser definida pelo programador.
-	* Modo "em andamento" (`InProgress`) em `YProgressBar` e `DataGridViewProgressCell`: enquanto a operação está em curso a barra é pintada com uma cor chapada (`InProgressColor`, default laranja) e, ao concluir, passa a avaliar o valor pelos `ColorRanges`.
-
-
-## Exemplo de uso
-```csharp
-    using Yordi.Controls;
-        private void LoadDataGridViewProgressColumn()
-        {
-            var cores = new List<ProgressBarColorRange>()
-                        {
-                            new ProgressBarColorRange { Min = 0, Max = 90, Color = Color.Red },
-                            new ProgressBarColorRange { Min = 90, Max = 97, Color = Color.Yellow },
-                            new ProgressBarColorRange { Min = 97.1f, Max = 103, Color = Color.Green },
-                            new ProgressBarColorRange { Min = 103.1f, Max = 110, Color = Color.Yellow },
-                            new ProgressBarColorRange { Min = 103.1f, Max = int.MaxValue, Color = Color.Red }
-                        };
-            DataGridViewProgressColumn column = new DataGridViewProgressColumn(){ ColorRanges = cores, DecrementViewerValue = false };
-
-            dgv.ColumnCount = 2;
-            dgv.Columns[0].Name = "Material";
-            dgv.Columns[0].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            dgv.Columns[1].Name = "Producao";
-            dgv.Columns[1].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            dgv.Columns.Add(column);
-            dgv.Columns[2].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            column.HeaderText = "Desvio";
-
-
-            object[] row1 = new object[] { "G1", "1234", 89 };
-            object[] row2 = new object[] { "G2", "1234", 92 };
-            object[] row3 = new object[] { "C", "1234", 102 };
-            object[] row4 = new object[] { "A", "1234", 107 };
-            object[] row5 = new object[] { "A", "1234", 112 };
-            object[] rows = new object[] { row1, row2, row3, row4, row5 };
-
-            foreach (object[] row in rows)
-            {
-                dgv.Rows.Add(row);
-            }
-        }
-
-        private void chkDGVDecrement_Click(object sender, EventArgs e)
-        {
-            foreach (DataGridViewRow row in dgv.Rows)
-            {
-                if (row.Cells[row.Cells.Count -1] is DataGridViewProgressCell cell)
-                    cell.DecrementViewerValue = chkDGVDecrement.Checked;
-            }
-            dgv.Refresh();
-        }
+| O que você precisa | Use |
+|---|---|
+| Deixar o usuário mover e dimensionar controles com o programa rodando | `UserControlXYHL`, `ControlXYHL` |
+| Barra de progresso com cor por faixa de valor | `YProgressBar`, `YRoundProgressBar` |
+| Barra de progresso dentro de uma grade | `DataGridViewProgressColumn` |
+| Linha horizontal ou vertical, com animação | `LineControl` |
+| Limpar ou bloquear os campos de uma tela | `LimpaCampos`, `HabilitaCampos` |
+| Dica de tela com as cores do programa | `YTooltip` |
+| Caixa de mensagem personalizada | `RJMessageBox` |
 
 ```
+dotnet add package Yordi.Controls
+```
 
+Depende da `Yordi.Tools` 1.x. Não atualize a `Yordi.Tools` para a 2.0: é outra biblioteca, e as duas não funcionam juntas.
 
-## Posição salva dos controles
-O que o usuário arrasta ou dimensiona é gravado em `ControlesXYHL.json`, na pasta de configurações, junto com o
-tamanho da tela em que foi feito. Ao ler:
-* na mesma resolução, o controle volta exatamente para onde estava;
+## Mover e dimensionar
+
+```csharp
+var caixa = new UserControlXYHL
+{
+    Name = "caixa1",            // a posição é salva por este nome
+    HabilitaArrastar = true,
+    HabilitaDimensionar = true,
+    BorderColor = Color.Navy,
+    BorderWidth = 2
+};
+Controls.Add(caixa);
+```
+
+Com o botão direito, o usuário escolhe **Mover** ou **Dimensionar** e usa o mouse ou as setas (10 pixels por toque; 3 com
+Ctrl; 1 com Shift). Escolher a mesma opção de novo termina e salva; Esc cancela. O evento `XYHLChanged` traz a
+posição final quando ele termina.
+
+As posições ficam em `ControlesXYHL.json`, na pasta `Configs` do programa, com o tamanho da tela em que foram salvas.
+**A pasta precisa existir:** sem ela, a posição vale só até o programa fechar, sem aviso. Crie-a ao iniciar:
+
+```csharp
+Directory.CreateDirectory(FileTools.ConfigFolder);   // using Yordi.Tools
+```
+
+Ao ler:
+
+* na mesma resolução, o controle volta para onde estava;
 * em outra resolução, a posição acompanha a proporção entre as duas telas;
 * sem posição salva, a posição do desenho (feito em 1920x1080) é adaptada à tela uma única vez.
 
-A busca é pelo nome do controle. Se houver só um registro com aquele nome, ele vale mesmo que tenha sido gravado em
-outra tela; por isso, evite repetir em telas diferentes o nome de controles que podem ser movidos.
+A busca é pelo nome do controle. Se houver só um registro com aquele nome, ele vale mesmo que tenha sido salvo em outra
+tela; por isso, evite repetir em telas diferentes o nome de controles que podem ser movidos.
 
-## Cor da barra de progresso
-Em `YProgressBar`, a cor vem, nesta ordem, de: `InProgressColor` (se `InProgress`), `ColorRanges`,
-`DefaultColorRanges` e, fora de todas as faixas, `ColorProgressPoint`. Como `DefaultColorRanges` já vem preenchido,
-para usar sempre `ColorProgressPoint` deixe-o vazio: `pb.DefaultColorRanges = new();`
+## Barra de progresso
 
-### Version History
+```csharp
+var barra = new YProgressBar
+{
+    ProgressPointType = ProgressPointType.Bar,
+    ColorTextByContrast = true,
+    InProgressColor = Color.Orange,
+    ColorRanges = new()
+    {
+        new() { Min = 0,   Max = 97,           Color = Color.Red },
+        new() { Min = 97,  Max = 103,          Color = Color.Green },
+        new() { Min = 103, Max = int.MaxValue, Color = Color.Red }
+    }
+};
+
+barra.InProgress = true;    // laranja enquanto a operação não termina
+barra.Progress = 60;
+
+barra.InProgress = false;   // terminou: a cor passa a vir das faixas
+barra.Progress = 101;
+```
+
+Numa faixa, `Min` faz parte e `Max` não. Comece cada uma onde a anterior termina, para não sobrar valor sem cor.
+
+A cor vem, nesta ordem, de: `InProgressColor` (com `InProgress` ligado), `ColorRanges`, `DefaultColorRanges` e, fora de
+todas as faixas, `ColorProgressPoint`. Como `DefaultColorRanges` já vem preenchido, quem quer uma cor só precisa esvaziá-lo:
+
+```csharp
+var simples = new YProgressBar { ColorProgressPoint = Color.SteelBlue, DefaultColorRanges = new() };
+```
+
+Quando não se sabe o total, `Infinite = true` anima a barra. `YRoundProgressBar` é a versão em círculo, sem faixas de cor.
+
+## Barra de progresso na grade
+
+```csharp
+var desvio = new DataGridViewProgressColumn
+{
+    HeaderText = "Desvio",
+    DefaultColorRanges = new()      // vale para a coluna inteira
+    {
+        new() { Min = 0,   Max = 97,           Color = Color.Red },
+        new() { Min = 97,  Max = 103,          Color = Color.Green },
+        new() { Min = 103, Max = int.MaxValue, Color = Color.Red }
+    }
+};
+dgv.Columns.Add("material", "Material");
+dgv.Columns.Add(desvio);
+dgv.Rows.Add("Areia", 89);
+dgv.Rows.Add("Brita", 101);
+
+// Uma célula pode ter as próprias faixas e o próprio estado
+if (dgv.Rows[0].Cells[1] is DataGridViewProgressCell celula)
+    celula.InProgress = true;
+```
+
+`DecrementViewerValue = true` mostra quanto falta (100 menos o valor), sem mudar a barra.
+
+## Linha animada
+
+```csharp
+var linha = new LineControl(LineOrientation.Horizontal)
+{
+    LineColor = Color.SteelBlue,
+    AnimationType = AnimationType.Gradient,   // None, Blink, Gradient ou Circle
+    AnimationInterval = 50,                   // milissegundos
+    Animate = true
+};
+```
+
+## Limpar e bloquear campos
+
+```csharp
+LimpaCampos.Limpa(pnlForm, txtCodigo);                        // limpa tudo, menos txtCodigo
+HabilitaCampos.Habilita(pnlForm, false, null, btnFechar);     // bloqueia tudo, menos btnFechar
+HabilitaCampos.Habilita(pnlForm, true, "edicao");             // libera só quem tem "edicao" na Tag
+```
+
+Os dois entram em painéis, grupos e divisores, e a tela já precisa ter sido aberta para `Limpa` funcionar. Ao bloquear,
+`TextBox` fica com `ReadOnly` e `CheckBox` com `AutoCheck = false`; os outros ficam com `Enabled = false`. As abas de um
+`TabControl` não são percorridas (passe cada `TabPage`), e `HabilitaCampos` não mexe em `DataGridView`.
+
+## Dica de tela
+
+```csharp
+CurrentTooltipTheme.SetTheme(new TooltipTheme { BackColor = Color.Navy, ForeColor = Color.White });
+
+var dica = new YTooltip();
+dica.SetToolTip(btnFechar, "Fecha sem salvar");   // no Load da tela ou depois
+```
+
+Antes de a tela existir, `SetToolTip` não faz nada: chame no `Load` ou depois.
+
+## Licença e créditos
+
+MIT, exceto `GraphicsExtension`, que é Ms-PL. Obrigado aos autores dos códigos usados:
+
+* **GraphicsExtension:** [Extended Graphics](https://www.codeproject.com/Articles/38436/Extended-Graphics-Rounded-rectangles-Font-metrics),
+  de Arun Reginald Zaheeruddin, 1.0.0.4 (12b), [Ms-PL](http://www.opensource.org/licenses/ms-pl.html)
+* **RJMessageBox:** [Custom MessageBox](https://github.com/RJCodeAdvance/CustomMessageBox/tree/main), de
+  [RJ Code Advance](https://rjcodeadvance.com/cuadro-de-mensaje-personalizado-c-winforms/), [Unlicense](https://unlicense.org)
+* **DataGridViewProgressColumn:** partiu de um [exemplo do Stack Overflow](https://stackoverflow.com/questions/4646920/populating-a-datagridview-with-text-and-progressbars)
+
+## Histórico de versões
 * 1.2.0 - Correções, sem mudança na forma de usar. Compila também para .NET 10.
     * **Posição em telas que não têm 1920 de largura:** a posição salva voltava reduzida, e o controle sem posição salva
     andava a cada vez que era escondido e mostrado. Quem compensou o erro arrastando controles precisará ajustá-los uma vez.
@@ -131,24 +187,24 @@ para usar sempre `ColorProgressPoint` deixe-o vazio: `pb.DefaultColorRanges = ne
 ```
 * 1.1.8 - Acréscimo de `ColorRanges` e `DefaultColorRanges` em `YProgressBar`, permitindo definir ranges de cores para a barra de progresso com base no valor atual do progresso. A cor do ponto de progresso (`ColorProgressPoint`) é automaticamente determinada pelo range correspondente ao valor atual, com fallback para a cor definida manualmente. Correção do z-order do texto: substituição de `TextRenderer.DrawText` (GDI) por `graphics.DrawString` (GDI+) para evitar interferência com o desenho da barra. Correção da cor de contraste do texto no modo `Gradient`: agora calcula o contraste sobre a cor central do gradiente. Correção da cor de contraste em `DrawTextForDashAndCircle`: usa a cor efetiva do range em vez de `colorProgressPoint`.
 * 1.1.7 - Reescrita completa do `YTooltip`. Correção crítica para .NET 8: a propriedade `IsBalloon` é ocultada pois, quando `true`, suprime o evento `Draw` internamente mesmo com `OwnerDraw = true`. Adicionados P/Invoke (`WindowFromDC`, `SetWindowRgn`) para recortar nativamente os cantos arredondados da janela do tooltip. Desenho refeito com `GraphicsPath`, `SmoothingMode.AntiAlias`, `FillPath` e `DrawPath`. Adicionado método `DrawBalloon` com seta dinâmica centralizada no controle associado. Construtor padrão corrigido para usar `CurrentTooltipTheme` em vez de cores fixas. `HideTooltip` limpa `sender` e `controlPosition` para evitar estado obsoleto. `radius` aumentado de 5 para 10.
-* 1.1.6.2 -
+* 1.1.6.2 - Novo desenho do texto para `ColorTextByContrast`.
 * 1.1.6.1 - Melhoramento do controle LineControl. Antialising foi retirado para evitar bordas falsas.
 * 1.1.6 - Acréscimo da propriedade ```RectangleEdgeFilter BorderEdges``` na interface ```IControlXYHL```, que define quais bordas do controle serão filtradas para o efeito de borda arredondada.
     Propriedade já era implementada em ```ControlXYHL``` e ```UserControlXYHL```, mas não estava na interface.
     Correções na ordem de verificação de tipo de controle em ```LimpaCampos```, ```HabilitaCampos``` e ```AtualizaControlesIndexados```
 * 1.1.5.3a5 - Ajustes na propriedade ```Padding``` de ```LineControl```, que não estava funcionando corretamente (Overflow Exception).
-* 1.1.5 - Acréscimo da propriedade ```ColorTextByContrast``` em ```DataGridViewProgressbarColumn```, que define se o texto da barra de progresso deve ser colorido de acordo 
+* 1.1.5 - Acréscimo da propriedade ```ColorTextByContrast``` em ```DataGridViewProgressColumn```, que define se o texto da barra de progresso deve ser colorido de acordo 
 com o contraste do fundo ou se baseado na propriedade ```ForeColor```.
 * 1.1.4 - Acréscimo de utilização da propriedade ```BorderRadius``` em ```YProgressBar```.
 * 1.1.3 - Acréscimo de propriedade interna em ```YProgressBar``` para aceitar o valor real do progresso, e não apenas o limite de valor máximo. 
     Isso permite que o controle seja usado como um indicador de progresso, e não apenas como uma barra de progresso.
     Além disso, foram adicionadas as propriedades públicas ```ShowText``` e ```ShowPercentage``` que definem o que deverá ser mostrado em ```YProgressBar```: texto ou valor real.
-* 1.1.2 - Acréscimo de propriedade DecrementViewerValue para DataGridViewProgressbarColumn, que indica como será a visualização do valor na barra de progresso, 
+* 1.1.2 - Acréscimo de propriedade DecrementViewerValue para DataGridViewProgressColumn, que indica como será a visualização do valor na barra de progresso, 
     se por incremento ou por decremento (100 - valor).
-* 1.1.1 - atualização da biblioteca Yordi.Tools para a versão 1.0.10. Mudança de Listagem de cores em DataGridViewProgressbarColumn, de estático e único para Default e individual por célula.
-* 1.1.0 - acréscimo de DataGridViewProgressbarColumn.
+* 1.1.1 - atualização da biblioteca Yordi.Tools para a versão 1.0.10. Mudança de Listagem de cores em DataGridViewProgressColumn, de estático e único para Default e individual por célula.
+* 1.1.0 - acréscimo de DataGridViewProgressColumn.
 * 1.0.4 - acréscimo de dois tipos de progress bar, 1 como barra e outro como círculo. 
-Ambos com a propriedade Infinite, para os casos em que não se sabe o máximo. Roda como se fosse um gif.*
+Ambos com a propriedade Infinite, para os casos em que não se sabe o máximo. Roda como se fosse um gif.
 * 1.0.3 - atualização da biblioteca Yordi.Tools para a versão 1.0.9
-** LineControl possui animação: blink, gradient e circle
-** Problema conhecido: Tooltip não aceita BackColor e ForeColor
+    * `LineControl` possui animação: blink, gradient e circle
+    * Problema conhecido: Tooltip não aceita BackColor e ForeColor (resolvido na 1.1.7)
