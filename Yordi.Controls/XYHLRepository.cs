@@ -48,6 +48,8 @@ namespace Yordi.Controls
                         _lista[index] = xyhl;
                     copia = _lista.ToList();
                 }
+                // Sem a pasta, nada seria gravado e ninguem saberia.
+                FileTools.CriaDiretorio(Path.GetDirectoryName(Local));
                 return base.Salvar(copia);
             }
         }

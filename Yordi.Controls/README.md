@@ -37,10 +37,11 @@ Ctrl; 1 com Shift). Escolher a mesma opção de novo termina e salva; Esc cancel
 posição final quando ele termina.
 
 As posições ficam em `ControlesXYHL.json`, na pasta `Configs` do programa, com o tamanho da tela em que foram salvas.
-**A pasta precisa existir:** sem ela, a posição vale só até o programa fechar, sem aviso. Crie-a ao iniciar:
+A pasta é criada na primeira gravação; o programa precisa ter permissão para escrever ali. Para usar outro lugar, defina-o
+antes de abrir a primeira tela:
 
 ```csharp
-Directory.CreateDirectory(FileTools.ConfigFolder);   // using Yordi.Tools
+FileTools.ConfigFolder = @"C:\MeuPrograma\Configs";   // using Yordi.Tools
 ```
 
 Ao ler:
@@ -157,6 +158,7 @@ MIT, exceto `GraphicsExtension`, que é Ms-PL. Obrigado aos autores dos códigos
 * **DataGridViewProgressColumn:** partiu de um [exemplo do Stack Overflow](https://stackoverflow.com/questions/4646920/populating-a-datagridview-with-text-and-progressbars)
 
 ## Histórico de versões
+* 1.2.1 - A pasta `Configs` é criada quando não existe. Antes, a posição se perdia ao fechar o programa, sem aviso.
 * 1.2.0 - Correções, sem mudança na forma de usar. Compila também para .NET 10.
     * **Posição em telas que não têm 1920 de largura:** a posição salva voltava reduzida, e o controle sem posição salva
     andava a cada vez que era escondido e mostrado. Quem compensou o erro arrastando controles precisará ajustá-los uma vez.

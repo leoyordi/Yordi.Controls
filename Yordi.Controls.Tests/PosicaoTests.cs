@@ -8,6 +8,18 @@ namespace Yordi.Controls.Tests
         private static string Nome(string prefixo) => prefixo + Guid.NewGuid().ToString("N");
 
         [Fact]
+        public void Salvar_cria_a_pasta_que_nao_existe()
+        {
+            string arquivo = Repo.Local!;
+            string pasta = Path.GetDirectoryName(arquivo)!;
+            if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
+            string nome = Nome("pasta");
+
+            Assert.True(Repo.Salvar(new XYHL { Nome = nome, Form = "tela" }));
+            Assert.Contains(nome, File.ReadAllText(arquivo));
+        }
+
+        [Fact]
         public void Posicao_salva_em_tela_maior_e_reduzida_na_proporcao() => Tela.Executa(() =>
         {
             var monitor = Screen.PrimaryScreen!.Bounds;

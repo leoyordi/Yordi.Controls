@@ -14,7 +14,7 @@
 	  </Description>
 	  <PackageTags>Yordi;Controls;Ferramentas;Windows Forms;WindowsForms; winforms</PackageTags>
 	  <PackageId>Yordi.Controls</PackageId>
-	  <Version>1.2.0</Version>
+	  <Version>1.2.1</Version>
 	  <PackageLicenseExpression>MIT AND MS-PL</PackageLicenseExpression>
 	  <Company>Yordi Sistemas Inteligentes</Company>
 	  <RepositoryUrl>https://github.com/leoyordi/Yordi.Controls</RepositoryUrl>
