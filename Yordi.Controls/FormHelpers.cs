@@ -2,9 +2,30 @@ using Yordi.Tools;
 
 namespace Yordi.Controls
 {
+    internal static class Excecoes
+    {
+        /// <summary>
+        /// Nos filhos diretos, a exceção também vale pelo nome. Nos painéis internos vale só o próprio
+        /// controle, porque lá pode haver outro com o mesmo nome.
+        /// </summary>
+        public static bool Contem(Control[]? except, Control ctrl, bool direto)
+        {
+            if (except == null) return false;
+            foreach (var item in except)
+            {
+                if (item == null) continue;
+                if (ReferenceEquals(item, ctrl) || (direto && item.Name.Equals(ctrl.Name)))
+                    return true;
+            }
+            return false;
+        }
+    }
+
     public class LimpaCampos
     {
-        public static void Limpa(Control f, params Control[]? except)
+        public static void Limpa(Control f, params Control[]? except) => Limpa(f, true, except);
+
+        private static void Limpa(Control f, bool direto, Control[]? except)
         {
             if (f == null || !f.IsHandleCreated) return;
             if (f.Controls == null || f.Controls.Count == 0)
@@ -12,36 +33,29 @@ namespace Yordi.Controls
                 if (f is Panel || f is GroupBox || f is ContainerControl || f is SplitterPanel)
                 { }
                 else
-                    LimpaControleIndividual(f, except);
+                    LimpaControleIndividual(f, direto, except);
             }
             else
             {
                 foreach (Control ctrl in f.Controls)
                 {
-                    LimpaControleIndividual(ctrl, except);
+                    LimpaControleIndividual(ctrl, direto, except);
                 }
             }
         }
 
-        private static void LimpaControleIndividual(Control ctrl, params Control[]? except)
+        private static void LimpaControleIndividual(Control ctrl, bool direto, Control[]? except)
         {
-            if (except != null && except.Length > 0)
-            {
-                foreach (var item in except)
-                {
-                    if (item.Name.Equals(ctrl.Name))
-                        return;
-                }
-            }
+            if (Excecoes.Contem(except, ctrl, direto)) return;
 
             if (ctrl is Panel)
-                Limpa(ctrl);
+                Limpa(ctrl, false, except);
 
             else if (ctrl is GroupBox)
-                Limpa(ctrl);
+                Limpa(ctrl, false, except);
 
             else if (ctrl is SplitContainer)
-                Limpa(ctrl);
+                Limpa(ctrl, false, except);
 
             else if (ctrl is ComboBox cmb)
             {
@@ -108,14 +122,16 @@ namespace Yordi.Controls
                 ud.Value = 0;
 
             else if (ctrl is UserControl)
-                Limpa(ctrl);
+                Limpa(ctrl, false, except);
 
         }
     }
 
     public class HabilitaCampos
     {
-        public static void Habilita(Control f, bool status, string? tag, params Control[]? except)
+        public static void Habilita(Control f, bool status, string? tag, params Control[]? except) => Habilita(f, status, tag, true, except);
+
+        private static void Habilita(Control f, bool status, string? tag, bool direto, Control[]? except)
         {
             string[]? tags = tag?.Split(';');
             if (f.Controls == null || f.Controls.Count == 0)
@@ -123,43 +139,36 @@ namespace Yordi.Controls
                 if (f is Panel || f is GroupBox || f is SplitContainer || f is TableLayoutPanel)
                 { }
                 else
-                    HabilitaControleIndividual(status, f, tag, except);
+                    HabilitaControleIndividual(status, f, tag, direto, except);
             }
             else
             {
                 foreach (Control ctrl in f.Controls)
                 {
                     if (tags == null || tags.Length == 0)
-                        HabilitaControleIndividual(status, ctrl, tag, except);
+                        HabilitaControleIndividual(status, ctrl, tag, direto, except);
                     else
                     {
                         foreach (var t in tags)
                         {
-                            HabilitaControleIndividual(status, ctrl, t, except);
+                            HabilitaControleIndividual(status, ctrl, t, direto, except);
                         }
                     }
                 }
             }
         }
 
-        private static void HabilitaControleIndividual(bool status, Control ctrl, string? t, params Control[]? except)
+        private static void HabilitaControleIndividual(bool status, Control ctrl, string? t, bool direto, Control[]? except)
         {
-            if (except != null && except.Length > 0)
-            {
-                foreach (var item in except)
-                {
-                    if (item.Name.Equals(ctrl.Name))
-                        return;
-                }
-            }
+            if (Excecoes.Contem(except, ctrl, direto)) return;
             if (ctrl is Panel)
-                Habilita(ctrl, status, t);
+                Habilita(ctrl, status, t, false, except);
 
             else if (ctrl is GroupBox)
-                Habilita(ctrl, status, t);
+                Habilita(ctrl, status, t, false, except);
 
             else if (ctrl is SplitContainer)
-                Habilita(ctrl, status, t);
+                Habilita(ctrl, status, t, false, except);
 
             bool tagOk = false;
             if (string.IsNullOrEmpty(t))

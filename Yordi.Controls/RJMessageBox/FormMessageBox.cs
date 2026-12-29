@@ -18,6 +18,7 @@ public partial class FormMessageBox : Form
     private int borderSize = 2;
 
     //Properties
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
     public Color PrimaryColor
     {
         get { return primaryColor; }

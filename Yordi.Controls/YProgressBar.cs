@@ -1,4 +1,5 @@
-﻿using System.Drawing.Drawing2D;
+﻿using System.ComponentModel;
+using System.Drawing.Drawing2D;
 
 namespace Yordi.Controls
 {
@@ -61,9 +62,18 @@ namespace Yordi.Controls
         }
 
         #endregion
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                animationTimer.Dispose(); // ligado, o timer prende o controle na memória
+            base.Dispose(disposing);
+        }
+
         /// <summary>
         /// Obtém ou define se a barra deve ser animada, semelhante a um gif
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Infinite
         {
             get => infinite;
@@ -81,6 +91,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define o valor máximo da barra
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public decimal Maximum
         {
             get => maximum;
@@ -95,6 +106,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define o valor atual da barra
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public decimal Progress
         {
             get => progress;
@@ -108,6 +120,7 @@ namespace Yordi.Controls
         private decimal _progressRealValue;
         
         
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public new string Text
         {
             get => text;
@@ -115,6 +128,7 @@ namespace Yordi.Controls
         }
         private string text = string.Empty;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowText
         {
             get => showText;
@@ -128,6 +142,7 @@ namespace Yordi.Controls
         }
         private bool showText = true;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowPercentage
         {
             get => showPercentage;
@@ -144,6 +159,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define a cor da barra
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BarColor
         {
             get => barColor;
@@ -157,6 +173,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define a cor de fundo da barra
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BackgroundColor
         {
             get => backgroundColor;
@@ -170,6 +187,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define o tipo de ponto de progresso
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public ProgressPointType ProgressPointType
         {
             get => progressPointType;
@@ -181,8 +199,11 @@ namespace Yordi.Controls
         }
 
         /// <summary>
-        /// Obtém ou define a cor do ponto de progresso
+        /// Obtém ou define a cor do ponto de progresso. <br/>
+        /// Só vale fora das faixas de cor: para usar sempre esta cor, deixe <see cref="ColorRanges"/> nulo
+        /// e <see cref="DefaultColorRanges"/> vazio.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color ColorProgressPoint
         {
             get => colorProgressPoint;
@@ -195,6 +216,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define a orientação da linha
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public LineOrientation Orientation
         {
             get { return orientation; }
@@ -203,6 +225,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define o intervalo de animação. Usado com Infinite == true
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int AnimationInterval 
         { 
             get => animationInterval;
@@ -224,6 +247,7 @@ namespace Yordi.Controls
         /// If true, text color will be adjusted based on the background color of the progress bar.
         /// If false, text will use the ForeColor property.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ColorTextByContrast { get; set; } = false;
 
         private bool inProgress = false;
@@ -238,6 +262,7 @@ namespace Yordi.Controls
         /// </para>
         /// Default: <see langword="false"/>.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool InProgress
         {
             get => inProgress;
@@ -249,6 +274,7 @@ namespace Yordi.Controls
         /// Cor chapada usada para pintar toda a barra enquanto
         /// <see cref="InProgress"/> for <see langword="true"/>. Default: <see cref="Color.Orange"/>.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color InProgressColor
         {
             get => inProgressColor;
@@ -258,6 +284,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Gets or sets the default collection of color ranges used by cells in this column.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public List<ProgressBarColorRange> DefaultColorRanges { get; set; } = new()
         {
             new ProgressBarColorRange { Min = 0, Max = 90, Color = Color.GreenYellow },
@@ -269,6 +296,7 @@ namespace Yordi.Controls
         /// Gets or sets the collection of color ranges used to determine the visual representation of the progress bar
         /// based on its value.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public List<ProgressBarColorRange>? ColorRanges { get; set; }
 
         /// <summary>
@@ -440,7 +468,8 @@ namespace Yordi.Controls
 
                 // 1. Desenha texto com contraste sobre o fundo geral
                 Color normalColorText = GraphicsExtension.GetContrastingTextColor(backgroundColor);
-                graphics.DrawString(progressText, Font, new SolidBrush(normalColorText), ClientRectangle, sf);
+                using var normalBrush = new SolidBrush(normalColorText);
+                graphics.DrawString(progressText, Font, normalBrush, ClientRectangle, sf);
 
                 // 2. Clip na interseção: contraste sobre a cor efetiva (range ou colorProgressPoint)
                 Rectangle intersectRect = Rectangle.Intersect(textRect, dashRect);
@@ -450,7 +479,8 @@ namespace Yordi.Controls
                     graphics.SetClip(intersectRect);
                     Color effectiveColor = GetEffectiveColor(); // <── corrigido
                     Color contrastColor = GraphicsExtension.GetContrastingTextColor(effectiveColor);
-                    graphics.DrawString(progressText, Font, new SolidBrush(contrastColor), ClientRectangle, sf);
+                    using var contrastBrush = new SolidBrush(contrastColor);
+                    graphics.DrawString(progressText, Font, contrastBrush, ClientRectangle, sf);
                     graphics.SetClip(oldClip, CombineMode.Replace);
                 }
             }

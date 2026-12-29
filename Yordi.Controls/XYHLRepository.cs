@@ -9,6 +9,8 @@ namespace Yordi.Controls
     public class XYHLRepository : FileRepository<IEnumerable<XYHL>>
     {
         private static List<XYHL>? _lista;
+        private readonly object _travaLista = new();
+        private readonly object _travaArquivo = new();
         private static XYHLRepository? instancia = null;
         private XYHLRepository(string file) : base(file)
         {
@@ -33,18 +35,21 @@ namespace Yordi.Controls
         public bool Salvar(XYHL xyhl)
         {
             if (xyhl == null) return false;
-            _lista ??= base.Ler()?.ToList() ?? new();
-            if (_lista.Count == 0)
-                _lista.Add(xyhl);
-            else
+            lock (_travaArquivo)
             {
-                var index = _lista.FindIndex(m => m.Equals(xyhl));
-                if (index == -1)
-                    _lista.Add(xyhl);
-                else
-                    _lista[index] = xyhl;
+                List<XYHL> copia;
+                lock (_travaLista)
+                {
+                    _lista ??= base.Ler()?.ToList() ?? new();
+                    var index = _lista.FindIndex(m => m.Equals(xyhl));
+                    if (index == -1)
+                        _lista.Add(xyhl);
+                    else
+                        _lista[index] = xyhl;
+                    copia = _lista.ToList();
+                }
+                return base.Salvar(copia);
             }
-            return base.Salvar(_lista);
         }
 
         /// <summary>
@@ -55,7 +60,7 @@ namespace Yordi.Controls
         /// <returns></returns>
         public XYHL? XYHL(string nome, string? form)
         {
-            var finds = _lista?.FindAll(m => string.Equals(m.Nome, nome));
+            var finds = PorNome(nome);
             if (finds == null) return null;
             if (finds.Count == 1)
                 return finds[0].Clone();
@@ -69,7 +74,7 @@ namespace Yordi.Controls
             Control? pai = control.Parent ?? control.FindForm();
             string? parentName = pai?.Name;
             XYHL? p;
-            var finds = _lista?.FindAll(m => string.Equals(m.Nome, control.Name));
+            var finds = PorNome(control.Name);
             if (finds == null) return null;
             if (finds.Count == 1)
                 p = finds[0].Clone();
@@ -105,6 +110,12 @@ namespace Yordi.Controls
                 }
             }
             return p;
+        }
+
+        private List<XYHL>? PorNome(string nome)
+        {
+            lock (_travaLista)
+                return _lista?.FindAll(m => string.Equals(m.Nome, nome));
         }
 
     }

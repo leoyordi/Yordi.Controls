@@ -157,7 +157,7 @@ namespace Yordi.Controls
 				RectangleEdgeFilter filter)
 		{
 			RectangleF rectangle = new RectangleF(x, y, width, height);
-			GraphicsPath path = graphics.GenerateRoundedRectangle(rectangle, radius, filter);
+			using GraphicsPath path = graphics.GenerateRoundedRectangle(rectangle, radius, filter);
 			SmoothingMode old = graphics.SmoothingMode;
 			graphics.SmoothingMode = SmoothingMode.AntiAlias;
 			graphics.DrawPath(pen, path);
@@ -271,7 +271,7 @@ namespace Yordi.Controls
 				RectangleEdgeFilter filter)
 		{
 			RectangleF rectangle = new RectangleF(x, y, width, height);
-			GraphicsPath path = graphics.GenerateRoundedRectangle(rectangle, radius, filter);
+			using GraphicsPath path = graphics.GenerateRoundedRectangle(rectangle, radius, filter);
 			SmoothingMode old = graphics.SmoothingMode;
 			graphics.SmoothingMode = SmoothingMode.AntiAlias;
 			graphics.FillPath(brush, path);

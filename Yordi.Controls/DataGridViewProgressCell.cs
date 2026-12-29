@@ -21,6 +21,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Gets or sets the default collection of color ranges used by cells in this column.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public List<ProgressBarColorRange> DefaultColorRanges { get; set; } = new()
         {
             new ProgressBarColorRange { Min = 0, Max = 90, Color = Color.GreenYellow },
@@ -28,13 +29,16 @@ namespace Yordi.Controls
             new ProgressBarColorRange { Min = 100, Max = 110, Color = Color.Red },
             new ProgressBarColorRange { Min = 110, Max = int.MaxValue, Color = Color.Purple }
         };
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool DecrementViewerValue { get; set; } = false;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ColorTextByContrast { get; set; } = false;
 
         /// <summary>
         /// Cor chapada padrão herdada pelas células novas quando elas estão
         /// <see cref="DataGridViewProgressCell.InProgress"/>. Default: <see cref="Color.Orange"/>.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color InProgressColor { get; set; } = Color.Orange;
 
         public DataGridViewProgressColumn()

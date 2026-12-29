@@ -10,11 +10,6 @@ namespace Yordi.Controls
     /// </summary>
     public class XYHL : IEquatable<XYHL?>
     {
-        private DateTime created;
-        public XYHL()
-        {
-            created = DateTime.Now;
-        }
         [Key]
         /// <summary>
         /// Nome do formulário que esse controle faz parte
@@ -60,9 +55,9 @@ namespace Yordi.Controls
         public int ReferenceHeight { get; set; } = 1080; // Ex: 1080
 
         [BDIgnorar, JsonIgnore]
-        public Size Size => new Size((int)L, (int)H);
+        public Size Size => new Size((int)Math.Round(L), (int)Math.Round(H));
         [BDIgnorar, JsonIgnore]
-        public Point Location => new Point((int)X, (int)Y);
+        public Point Location => new Point((int)Math.Round(X), (int)Math.Round(Y));
 
         public void CalculateHL(Screen actualScreen)
         {
@@ -101,6 +96,8 @@ namespace Yordi.Controls
                 Nome = Nome,
                 ParentControl = ParentControl,
                 X = X,
+                ReferenceWidth = ReferenceWidth,
+                ReferenceHeight = ReferenceHeight,
             };
         }
 
@@ -111,7 +108,7 @@ namespace Yordi.Controls
 
         public override int GetHashCode()
         {
-            return created.GetHashCode();
+            return HashCode.Combine(Form, Nome);
         }
     }
 }

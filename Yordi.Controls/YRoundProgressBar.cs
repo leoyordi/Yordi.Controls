@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace Yordi.Controls
@@ -28,6 +29,14 @@ namespace Yordi.Controls
             animationTimer.Tick += AnimationTimer_Tick;
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                animationTimer.Dispose(); // ligado, o timer prende o controle na memória
+            base.Dispose(disposing);
+        }
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Infinite
         {
             get => infinite;
@@ -42,6 +51,7 @@ namespace Yordi.Controls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public decimal Maximum
         {
             get => maximum;
@@ -53,6 +63,7 @@ namespace Yordi.Controls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public decimal Progress
         {
             get => progress;
@@ -63,6 +74,7 @@ namespace Yordi.Controls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BarColor
         {
             get => barColor;
@@ -73,6 +85,7 @@ namespace Yordi.Controls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BackgroundColor
         {
             get => backgroundColor;
@@ -83,6 +96,7 @@ namespace Yordi.Controls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int AnimationInterval
         {
             get => animationInterval;

@@ -1,4 +1,5 @@
-﻿using System.Drawing.Drawing2D;
+﻿using System.ComponentModel;
+using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
 namespace Yordi.Controls
@@ -17,6 +18,7 @@ namespace Yordi.Controls
         private Point? controlPosition;
         private Font font = SystemFonts.DefaultFont;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Font Font { get => font; set => font = value; }
 
         // P/Invoke para recortar a janela nativa do tooltip com cantos arredondados
@@ -25,6 +27,7 @@ namespace Yordi.Controls
 
         // IsBalloon=true bloqueia o evento Draw internamente no .NET 8 (mesmo com OwnerDraw=true).
         // A propriedade é ocultada para neutralizar qualquer chamada externa.
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public new bool IsBalloon
         {
             get => false;
@@ -48,18 +51,46 @@ namespace Yordi.Controls
         /// </summary>
         public YTooltip()
         {
-            BackColor = CurrentTooltipTheme.BackColor;
-            ForeColor = CurrentTooltipTheme.ForeColor;
-            font = CurrentTooltipTheme.Font;
-            CurrentTooltipTheme.TooltipThemeChanged += () =>
-            {
-                BackColor = CurrentTooltipTheme.BackColor;
-                ForeColor = CurrentTooltipTheme.ForeColor;
-                font = CurrentTooltipTheme.Font;
-            };
+            AplicaTema();
+            AcompanhaTema();
             OwnerDraw = true;
             Draw += Tooltip_Draw;
             Popup += Tooltip_Popup;
+        }
+
+        private Action? temaMudou;
+
+        private void AplicaTema()
+        {
+            BackColor = CurrentTooltipTheme.BackColor;
+            ForeColor = CurrentTooltipTheme.ForeColor;
+            font = CurrentTooltipTheme.Font;
+        }
+
+        /// <summary>
+        /// O tema é estático e vive até o programa fechar. A referência fraca evita que ele prenda na
+        /// memória o tooltip e, com ele, a tela onde foi usado.
+        /// </summary>
+        private void AcompanhaTema()
+        {
+            var fraca = new WeakReference<YTooltip>(this);
+            Action? aviso = null;
+            aviso = () =>
+            {
+                if (fraca.TryGetTarget(out var tooltip))
+                    tooltip.AplicaTema();
+                else
+                    CurrentTooltipTheme.TooltipThemeChanged -= aviso;
+            };
+            temaMudou = aviso;
+            CurrentTooltipTheme.TooltipThemeChanged += aviso;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            // Também pelo finalizador: retirar a inscrição não toca em nenhum objeto da tela
+            CurrentTooltipTheme.TooltipThemeChanged -= temaMudou;
+            base.Dispose(disposing);
         }
 
         public YTooltip(TooltipTheme thema)

@@ -89,6 +89,7 @@ namespace Yordi.Controls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Define um filtro para o raio das bordas do controle.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public RectangleEdgeFilter BorderEdges
         {
             get { return borderEdges; }
@@ -103,6 +104,7 @@ namespace Yordi.Controls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Define o raio das bordas do controle.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual int BorderRadius
         {
             get => borderRadius;
@@ -111,11 +113,13 @@ namespace Yordi.Controls
         private int borderRadius = 0;
 
         private Color _backgroundColor = Color.Transparent;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BackgroundColor
         {
             get { return _backgroundColor; }
             set
             {
+                _backgroundBrush.Dispose();
                 _backgroundBrush = new SolidBrush(_backgroundColor = value);
                 Invalidate();
             }
@@ -123,6 +127,7 @@ namespace Yordi.Controls
 
         [Browsable(true), EditorBrowsable(EditorBrowsableState.Always)]
         [Category("Appearence")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BorderColor
         {
             get => borderColor;
@@ -137,6 +142,7 @@ namespace Yordi.Controls
 
         [Browsable(true), EditorBrowsable(EditorBrowsableState.Always)]
         [Category("Appearence")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual int BorderWidth
         {
             get => borderWidth;
@@ -158,7 +164,8 @@ namespace Yordi.Controls
             get => Visible;
             set
             {
-                if (Visible == value) return;
+                // Com o pai escondido, Visible é sempre false e não diz o que foi pedido para este controle
+                if (Visible == value && (value || Parent == null || Parent.Visible)) return;
                 VisibleEx = value;
             }
         }
@@ -231,6 +238,7 @@ namespace Yordi.Controls
         /// </summary>
         [Browsable(false), EditorBrowsable(EditorBrowsableState.Advanced)]
         [AllowNull]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public new string Name
         {
             get => base.Name;
@@ -466,6 +474,21 @@ namespace Yordi.Controls
             e.Graphics.FillRoundedRectangle(_backgroundBrush, areaPath, borderRadius, borderEdges);
         }
 
+        /// <summary>
+        /// Desenha a borda quando há <see cref="BorderColor"/> e <see cref="BorderWidth"/>
+        /// </summary>
+        private void DrawBorder(PaintEventArgs e)
+        {
+            if (borderWidth <= 0 || borderColor.A == 0) return;
+            var area = new RectangleF(borderWidth / 2f, borderWidth / 2f, Width - borderWidth, Height - borderWidth);
+            if (area.Width <= 0 || area.Height <= 0) return;
+            var offset = e.Graphics.PixelOffsetMode;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            using (var pen = new Pen(borderColor, borderWidth))
+                e.Graphics.DrawRoundedRectangle(pen, area, borderRadius, borderEdges);
+            e.Graphics.PixelOffsetMode = offset;
+        }
+
         protected override void OnResize(EventArgs e)
         {
             redesignBorderPath = true;
@@ -520,10 +543,10 @@ namespace Yordi.Controls
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);
             //BasePaint(e);
-            DrawPath(e);
+            DrawPath(e); // chama o base.OnPaint
             FillPath(e);
+            DrawBorder(e);
             this.BordaTracejada(e);
         }
         protected override void OnMouseDown(MouseEventArgs e)

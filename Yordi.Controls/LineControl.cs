@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
@@ -66,9 +67,17 @@ namespace Yordi.Controls
 
         #endregion
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                animationTimer.Dispose(); // ligado, o timer prende o controle na memória
+            base.Dispose(disposing);
+        }
+
         /// <summary>
         /// Obtém ou define a cor da linha
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color LineColor
         {
             get { return lineColor; }
@@ -76,6 +85,7 @@ namespace Yordi.Controls
         }
 
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public AnimationType AnimationType
         {
             get { return animationType; }
@@ -85,6 +95,7 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define a orientação da linha
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public LineOrientation Orientation
         {
             get { return orientation; }
@@ -95,21 +106,21 @@ namespace Yordi.Controls
         /// <summary>
         /// Obtém ou define o intervalo de animação
         /// </summary>
-        public int AnimationInterval { get => animationInterval; set => animationInterval = value; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
+        public int AnimationInterval { get => animationInterval; set { animationTimer.Interval = value; animationInterval = value; } }
 
         /// <summary>
         /// Obtém ou define se a linha deve ser animada
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Animate
         {
             get => animate;
             set
             {
                 animate = value;
-                if (animate && !animationTimer.Enabled)
-                    animationTimer.Start();
-                else if (animationTimer.Enabled)
-                    animationTimer.Stop();
+                animationTimer.Enabled = value;
+                blink = false;
                 Invalidate();
             }
         }
@@ -141,6 +152,8 @@ namespace Yordi.Controls
         /// <param name="e">Argumentos do evento de pintura</param>
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (animate && blink && animationType == AnimationType.Blink)
+                return; // metade apagada do pisca
             Graphics graphics = e.Graphics;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             //DrawBackground(graphics);
@@ -213,20 +226,21 @@ namespace Yordi.Controls
         /// <param name="rect">Retângulo onde o círculo será desenhado</param>
         private void DrawMovingCircle(Graphics graphics)
         {
+            using var brush = new SolidBrush(lineColor);
             int circleDiameter; // = lineThickness * 2; // Diâmetro do círculo
             if (orientation == LineOrientation.Horizontal)
             {
                 circleDiameter = Height - Margin.Vertical;
                 if (circleDiameter < 1)
                     circleDiameter = 1; // Garantir que o diâmetro seja pelo menos 1
-                graphics.FillEllipse(new SolidBrush(lineColor), animationOffset, ClientRectangle.Y + Margin.Top, circleDiameter, circleDiameter);
+                graphics.FillEllipse(brush, animationOffset, ClientRectangle.Y + Margin.Top, circleDiameter, circleDiameter);
             }
             else
             {
                 circleDiameter = Width - Margin.Horizontal;
                 if (circleDiameter < 1)
                     circleDiameter = 1; // Garantir que o diâmetro seja pelo menos 1
-                graphics.FillEllipse(new SolidBrush(lineColor), ClientRectangle.X + Margin.Left, animationOffset, circleDiameter, circleDiameter);
+                graphics.FillEllipse(brush, ClientRectangle.X + Margin.Left, animationOffset, circleDiameter, circleDiameter);
             }
         }
 

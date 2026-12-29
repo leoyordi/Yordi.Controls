@@ -38,6 +38,17 @@ namespace Yordi.Controls
 
         #endregion
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                components?.Dispose();
+                borderPen.Dispose();
+                _backgroundBrush.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         #region Propriedades
 
         [Browsable(false)]
@@ -70,6 +81,7 @@ namespace Yordi.Controls
         public bool Resizing { get; set; }
 
         [Category("Customs")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual bool HabilitaDimensionar
         {
             get => _enableDrag;
@@ -81,6 +93,7 @@ namespace Yordi.Controls
         }
 
         [Category("Customs")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual bool HabilitaArrastar
         {
             get => _enableMove;
@@ -91,6 +104,7 @@ namespace Yordi.Controls
             }
         }
         [Category("Customs")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual byte AlphaForDisabled { get; set; } = 50;
         
         [Browsable(false)]
@@ -111,6 +125,7 @@ namespace Yordi.Controls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Define um filtro para o raio das bordas do controle.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public RectangleEdgeFilter BorderEdges
         {
             get { return borderEdges; }
@@ -125,6 +140,7 @@ namespace Yordi.Controls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Define o raio das bordas do controle.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual int BorderRadius
         {
             get => borderRadius;
@@ -135,11 +151,13 @@ namespace Yordi.Controls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Define o estilo das bordas do controle. Usa-se o sistema do Windows para desenhar esse estilo.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public BorderStyle BorderStyle { get; set; }
 
 
         [Browsable(true), EditorBrowsable(EditorBrowsableState.Always)]
         [Category("Appearence")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public virtual int BorderWidth
         {
             get => borderWidth;
@@ -152,6 +170,7 @@ namespace Yordi.Controls
         }
         private int borderWidth = 0;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Opacity
         {
             get
@@ -169,6 +188,7 @@ namespace Yordi.Controls
         private int opacity = 100;
 
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public new virtual Padding Padding
         {
             get
@@ -482,7 +502,10 @@ namespace Yordi.Controls
         protected virtual void RedimensionarControle(MouseEventArgs e)
         {
             SuspendLayout();
-            this.RedimensionarControleEx(e);
+            if (Moving)
+                Location = new Point(Left + e.X - mouseDownLocation.X, Top + e.Y - mouseDownLocation.Y);
+            else
+                this.RedimensionarControleEx(e);
             ResumeLayout();
         }
         protected virtual void DefinirCursor(MouseEventArgs e)

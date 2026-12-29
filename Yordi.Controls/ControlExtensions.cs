@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace Yordi.Controls
 {
@@ -131,26 +132,46 @@ namespace Yordi.Controls
         public static void ContextMenuVerifyEx(this IControlXYHL control)
         {
             if (control is not Control c) return;
-            if ((!control.HabilitaArrastar && !control.HabilitaDimensionar) || !c.Visible)
-                c.ContextMenuStrip = null;
-            else if (c.ContextMenuStrip == null)
+            if (!control.HabilitaArrastar && !control.HabilitaDimensionar)
             {
-                if (control.Components == null)
-                    control.Components = new Container();
-                c.ContextMenuStrip = new ContextMenuStrip(control.Components)
+                VerifyDimensionarMenu(control);
+                VerifyMoveMenu(control);
+                // Só tira do controle o menu criado aqui: o do programador fica.
+                if (_menus.TryGetValue(c, out var criado) && ReferenceEquals(c.ContextMenuStrip, criado))
+                    c.ContextMenuStrip = null;
+                return;
+            }
+            if (c.ContextMenuStrip == null)
+            {
+                if (!c.Visible) return;
+                c.ContextMenuStrip = MenuDoControle(control, c);
+            }
+            VerifyDimensionarMenu(control);
+            VerifyMoveMenu(control);
+        }
+
+        // Um menu por controle, reaproveitado enquanto o controle existir
+        private static readonly ConditionalWeakTable<Control, ContextMenuStrip> _menus = new();
+
+        private static ContextMenuStrip MenuDoControle(IControlXYHL control, Control c)
+        {
+            if (!_menus.TryGetValue(c, out var menu) || menu.IsDisposed)
+            {
+                control.Components ??= new Container();
+                menu = new ContextMenuStrip(control.Components)
                 {
-                    BackColor = CurrentContextMenuTheme.BackColor,
-                    Font = CurrentContextMenuTheme.Font,
-                    ForeColor = CurrentContextMenuTheme.ForeColor,
                     Name = "menu",
                     ShowCheckMargin = true,
                     ShowImageMargin = false,
                     Size = new Size(258, 52),
                     Text = "Alterações",
                 };
+                _menus.AddOrUpdate(c, menu);
             }
-            VerifyDimensionarMenu(control);
-            VerifyMoveMenu(control);
+            menu.BackColor = CurrentContextMenuTheme.BackColor;
+            menu.Font = CurrentContextMenuTheme.Font;
+            menu.ForeColor = CurrentContextMenuTheme.ForeColor;
+            return menu;
         }
 
         /// <summary>
@@ -171,6 +192,7 @@ namespace Yordi.Controls
                     }
                     control.meDimensionar.Click -= new EventHandler(control.MenuDimensionarClick);
                     control.meDimensionar.Dispose();
+                    control.meDimensionar = null;
                 }
             }
             else
@@ -311,6 +333,7 @@ namespace Yordi.Controls
         public static void SetLocation<T>(this T control) where T : Control, IControlXYHL
         {
             if (control == null || control.IsDisposed || !control.IsHandleCreated) return;
+            if (control.Site?.DesignMode == true) return; // no designer do Visual Studio, quem posiciona é o programador
             var position = FindXYHL(control);
             if (control.InvokeRequired)
                 control.Invoke(() => SetLocation_NTS(control, position));
@@ -320,6 +343,7 @@ namespace Yordi.Controls
         public static void SetLocation<T>(this T control, XYHL position) where T : Control, IControlXYHL
         {
             if (control == null || control.IsDisposed || !control.IsHandleCreated) return;
+            if (control.Site?.DesignMode == true) return; // no designer do Visual Studio, quem posiciona é o programador
             if (control.InvokeRequired)
                 control.Invoke(() => SetLocation_NTS(control, position));
             else
@@ -342,17 +366,18 @@ namespace Yordi.Controls
             bool invalidate = false;
             if (control.HabilitaDimensionar)
             {
-                if (control.Size.Height != p.H || control.Size.Width != p.L)
+                if (control.Size != p.Size)
                 {
                     control.Size = p.Size;
                     invalidate = true;
                 }
             }
-            if (control.Location.X != p.X || control.Location.Y != p.Y)
+            if (control.Location != p.Location)
             {
                 control.Location = p.Location;
                 invalidate = true;
             }
+            _adaptados.AddOrUpdate(control, _adaptado);
             if (invalidate) control.Invalidate();
         }
 
@@ -369,6 +394,15 @@ namespace Yordi.Controls
             return repo?.XYHL(control);
         }
 
+        // Controles já posicionados na tela atual: a posição deles não é mais a do desenho original
+        private static readonly ConditionalWeakTable<Control, object> _adaptados = new();
+        private static readonly object _adaptado = new();
+
+        /// <summary>
+        /// Posição de um controle que não tem posição salva. <br/>
+        /// Na primeira vez, adapta à tela atual a posição desenhada em 1920x1080; depois de posicionado,
+        /// devolve a posição atual, sem adaptar de novo.
+        /// </summary>
         public static XYHL XYHLNew(Control c)
         {
             Screen screen = Screen.FromControl(c);
@@ -381,14 +415,15 @@ namespace Yordi.Controls
                 ParentControl = ParentName(c),
                 Nome = c.Name,
             };
-            p.CalculateHL(screen);
-            p.CalculateXY(screen);
+            if (!_adaptados.TryGetValue(c, out _))
+            {
+                p.CalculateHL(screen);
+                p.CalculateXY(screen);
+            }
             return p;
         }
         public static XYHL? SaveXYHL<T>(this T control) where T : Control, IControlXYHL
         {
-            var repo = XYHLRepository.Instancia;
-            if (repo == null) return null;
             if (control.Height <= control.Padding.Vertical)
                 control.Height = control.Padding.Vertical;
             if (control.Width <= control.Padding.Horizontal)
@@ -412,17 +447,37 @@ namespace Yordi.Controls
                 ReferenceHeight = reference.Bounds.Height,
                 ReferenceWidth = reference.Bounds.Width
             };
-            Task.Run(() =>
-            {
-                WritePositionSize(p);
-                if (p != null)
+            _adaptados.AddOrUpdate(control, _adaptado);
+
+            // Uma gravação por vez, na ordem em que foram pedidas
+            lock (_travaFila)
+                _fila = _fila.ContinueWith(_ =>
                 {
-                    control.Edge = EdgeEnum.None;
-                    control.XYHLChangedInvoke(p);
-                }
-            });
+                    WritePositionSize(p);
+                    AvisaXYHLChanged(control, p);
+                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
             return p;
         }
+        private static readonly object _travaFila = new();
+        private static Task _fila = Task.CompletedTask;
+
+        private static void AvisaXYHLChanged<T>(T control, XYHL p) where T : Control, IControlXYHL
+        {
+            void Avisa()
+            {
+                control.Edge = EdgeEnum.None;
+                control.XYHLChangedInvoke(p);
+            }
+            try
+            {
+                if (control.IsHandleCreated)
+                    control.BeginInvoke(Avisa);
+                else
+                    Avisa();
+            }
+            catch (InvalidOperationException) { } // a tela foi fechada enquanto gravava
+        }
+
         private static string? ParentName(Control c)
         {
             if (c.Parent != null)
@@ -432,24 +487,15 @@ namespace Yordi.Controls
                 return parent.Name;
             return null;
         }
-        private static bool salvando;
 
-        private static Task WritePositionSize(XYHL positionSize)
+        private static void WritePositionSize(XYHL positionSize)
         {
             var repo = XYHLRepository.Instancia();
-            if (repo == null) return Task.CompletedTask;
             if (positionSize.X < 0) positionSize.X = 1;
             if (positionSize.Y < 0) positionSize.Y = 1;
             if (positionSize.L < 2) positionSize.L = 2;
             if (positionSize.H < 2) positionSize.H = 2;
-
-            if (!salvando)
-            {
-                salvando = true;
-                _ = repo.Salvar(positionSize);
-                salvando = false;
-            }
-            return Task.CompletedTask;
+            repo.Salvar(positionSize);
         }
 
         #endregion

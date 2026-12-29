@@ -16,6 +16,8 @@
 
 
 # Yordi.Controls - [Yordi]
+ * License:              MIT, except for GraphicsExtension (Ms-PL)
+ * Frameworks:           .NET 8 and .NET 10 (Windows)
  * Author name:          Leopoldo Yordi
  * Github:               https://github.com/leoyordi/Yordi.Controls
 
@@ -83,7 +85,34 @@
 ```
 
 
+## Posição salva dos controles
+O que o usuário arrasta ou dimensiona é gravado em `ControlesXYHL.json`, na pasta de configurações, junto com o
+tamanho da tela em que foi feito. Ao ler:
+* na mesma resolução, o controle volta exatamente para onde estava;
+* em outra resolução, a posição acompanha a proporção entre as duas telas;
+* sem posição salva, a posição do desenho (feito em 1920x1080) é adaptada à tela uma única vez.
+
+A busca é pelo nome do controle. Se houver só um registro com aquele nome, ele vale mesmo que tenha sido gravado em
+outra tela; por isso, evite repetir em telas diferentes o nome de controles que podem ser movidos.
+
+## Cor da barra de progresso
+Em `YProgressBar`, a cor vem, nesta ordem, de: `InProgressColor` (se `InProgress`), `ColorRanges`,
+`DefaultColorRanges` e, fora de todas as faixas, `ColorProgressPoint`. Como `DefaultColorRanges` já vem preenchido,
+para usar sempre `ColorProgressPoint` deixe-o vazio: `pb.DefaultColorRanges = new();`
+
 ### Version History
+* 1.2.0 - Correções, sem mudança na forma de usar. Compila também para .NET 10.
+    * **Posição em telas que não têm 1920 de largura:** a posição salva voltava reduzida, e o controle sem posição salva
+    andava a cada vez que era escondido e mostrado. Quem compensou o erro arrastando controles precisará ajustá-los uma vez.
+    * Gravações seguidas de posição não se perdem mais, e `XYHLChanged` chega na thread da tela.
+    * `EmUso = false` com o controle pai escondido passa a valer quando o pai é mostrado.
+    * `LimpaCampos` e `HabilitaCampos` respeitam as exceções também dentro de painéis internos.
+    * O menu de contexto do programador não é mais removido, e o de mover/dimensionar é reaproveitado.
+    * `LineControl`: repetir `Animate = true` não desliga mais a animação, `AnimationInterval` vale a qualquer momento e `Blink` pisca.
+    * `BorderColor` e `BorderWidth` de `UserControlXYHL` passam a desenhar a borda; `Paint` é disparado uma vez por desenho.
+    * Arrastar um `ControlXYHL` com o mouse parte do ponto clicado, sem salto.
+    * Controles animados descartados e telas que usaram `YTooltip` são liberados da memória.
+    * `Yordi.Tools` limitada a 1.0.23 ou superior da série 1.x (a 2.0 é outra biblioteca).
 * 1.1.9 - Modelo de cor por estado
 
 ```csharp
